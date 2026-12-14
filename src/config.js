@@ -36,8 +36,8 @@ const config = {
 
   maxLicensesPerRequest: 100,
 
-  // COMPRAR CRÉDITOS — preço fixo dos créditos (centavos). O banco também impõe: amount_cents = credits * 200.
-  credits: { priceCents: 200, min: 5, max: 10000 }, // compra mínima: 5 créditos (R$ 10,00)
+  // COMPRAR CRÉDITOS — preço fixo dos créditos (centavos). O banco também impõe: amount_cents = credits * 350.
+  credits: { priceCents: 350, min: 5, max: 10000 }, // R$ 3,50 por crédito; compra mínima: 5 créditos (R$ 17,50)
 
   // Chave que criptografa as credenciais salvas no banco (AES-256-GCM). Defina APP_ENCRYPTION_KEY (32+ caracteres).
   encryptionKey: str('APP_ENCRYPTION_KEY'),

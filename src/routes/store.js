@@ -50,7 +50,7 @@ router.post(
       throw new AppError(429, 'TOO_MANY_PENDING', 'Você já tem pagamentos pendentes. Conclua ou aguarde-os expirar antes de gerar outro.');
     }
 
-    // Valor calculado SOMENTE aqui (e conferido por CHECK no banco): créditos × R$ 2,00.
+    // Valor calculado SOMENTE aqui (e conferido por CHECK no banco): créditos × R$ 3,50.
     const credits = body.credits;
     const amountCents = credits * config.credits.priceCents;
     const id = crypto.randomUUID(); // identificador único da transação (enviado como transactionId)
