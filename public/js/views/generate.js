@@ -90,10 +90,10 @@ export async function generateView(root, ctx) {
   function showResult(r) {
     st.last = r;
     $('#g-result').hidden = false;
-    $('#g-result-sub').textContent = `${fmtInt(r.quantity)} licença(s) de ${fmtInt(r.duration_days)} dia(s) · ${fmtInt(r.total_cost)} crédito(s) · válidas até ${fmtDate(r.licenses[0]?.expires_at)}`;
+    $('#g-result-sub').textContent = `${fmtInt(r.quantity)} licença(s) de ${fmtInt(r.duration_days)} dia(s) · ${fmtInt(r.total_cost)} crédito(s) · a validade começa na primeira ativação`;
     $('#g-list').innerHTML = r.licenses.map((l, i) => `
       <div class="license-item" style="animation-delay:${Math.min(i, 12) * 30}ms">
-        <div><span class="mono">${esc(l.code)}</span><small>expira em ${esc(fmtDate(l.expires_at))}</small></div>
+        <div><span class="mono">${esc(l.code)}</span><small>${fmtInt(l.duration_days)} dia(s) após a ativação</small></div>
         <button class="btn btn--sm" type="button" data-copy="${esc(l.code)}">${icon('copy')} Copiar</button>
       </div>`).join('');
     $('#g-result').scrollIntoView({ behavior: 'smooth', block: 'nearest' });

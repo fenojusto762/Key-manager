@@ -13,84 +13,65 @@ Formato de erro (endpoints do painel):
 
 ---
 
-## 1. Validação de licença (público)
+## 1. Keys de uso único (público)
 
-### `POST /api/licenses/validate`
+Cada key é de **uso único**: no primeiro `activate` ela fica vinculada ao aparelho (`device_id`) e a **contagem de dias começa nesse momento**. Antes disso a key não tem data de expiração. Chamadas seguintes com o mesmo aparelho continuam válidas até expirar; outro aparelho recebe `KEY_ALREADY_USED`. Dois aparelhos simultâneos nunca ativam a mesma key (a linha é travada no banco).
 
-Corpo:
+`device_id`: 8 a 128 caracteres (`A–Z a–z 0–9 . _ : -`). No Android use o `ANDROID_ID` ou um UUID gerado e salvo pelo app. O servidor guarda só o hash (SHA-256).
+
+### `POST /api/licenses/activate` — use no login do jogo (a cada abertura)
 
 ```json
-{ "key": "ABCD-EFGH-JKMN-PQRS" }
+{ "key": "ABCD-EFGH-JKMN-PQRS", "device_id": "ID-DO-APARELHO" }
 ```
 
-A chave é normalizada (maiúsculas; espaços e hífens são ignorados). Alfabeto das chaves: `A–Z` e `2–9` (sem `0`, `1`, `I`, `O`).
+### `POST /api/licenses/validate` — somente consulta (não ativa)
+
+Mesmo corpo; `device_id` é opcional. Sem ele, uma key já ativada responde `USED`.
 
 | HTTP | `valid` | `status` | `reason` | Quando |
 |---|---|---|---|---|
-| 200 | `true` | `ACTIVE` | `null` | Licença existe e está ativa |
+| 200 | `true` | `ACTIVE` | `null` | Válida (em `activate`, o 1º uso ativa e inicia a contagem) |
+| 200 | `false` | `USED` | `KEY_ALREADY_USED` | Key já vinculada a outro aparelho |
 | 200 | `false` | `NOT_FOUND` | `LICENSE_NOT_FOUND` | Licença não existe |
 | 200 | `false` | `EXPIRED` | `LICENSE_EXPIRED` | Licença expirou |
 | 200 | `false` | `REVOKED` | `LICENSE_REVOKED` | Licença revogada |
 | 400 | `false` | `INVALID_FORMAT` | `INVALID_FORMAT` | Chave fora do formato |
+| 400 | `false` | `INVALID_DEVICE` | `INVALID_DEVICE` | `device_id` ausente/inválido |
 | 429 | `false` | `RATE_LIMITED` | `RATE_LIMITED` | Excedeu o limite por IP (padrão 60/min) |
 | 503 | `false` | `ERROR` | `SERVICE_UNAVAILABLE` | Falha temporária |
 
-**Licença válida**
+**Válida**
 
 ```json
 {
-  "valid": true,
-  "status": "ACTIVE",
-  "reason": null,
-  "message": "Licença válida.",
+  "valid": true, "status": "ACTIVE", "reason": null, "message": "Licença válida.",
   "key": "ABCD-EFGH-JKMN-PQRS",
-  "expires_at": "2026-12-01T15:04:05.000Z",
+  "used": true, "activated_at": "2026-11-08T12:00:00.000Z",
+  "duration_days": 30, "expires_at": "2026-12-08T12:00:00.000Z", "remaining_seconds": 2592000,
   "checked_at": "2026-11-08T12:00:00.000Z"
 }
 ```
 
-**Expirada**
+Em `validate`, uma key ainda não ativada responde `valid: true`, `used: false`, `expires_at: null` e `remaining_seconds` = duração inteira.
+
+**Já usada em outro aparelho**
 
 ```json
-{
-  "valid": false,
-  "status": "EXPIRED",
-  "reason": "LICENSE_EXPIRED",
-  "message": "A licença expirou.",
-  "key": "ABCD-EFGH-JKMN-PQRS",
-  "expires_at": "2026-11-01T15:04:05.000Z",
-  "checked_at": "2026-11-08T12:00:00.000Z"
-}
+{ "valid": false, "status": "USED", "reason": "KEY_ALREADY_USED", "message": "Esta key já foi utilizada em outro aparelho.", "used": true, "remaining_seconds": 0 }
 ```
 
-**Inexistente**
-
-```json
-{ "valid": false, "status": "NOT_FOUND", "reason": "LICENSE_NOT_FOUND", "message": "Licença não encontrada.", "expires_at": null }
-```
-
-A resposta **nunca** inclui usuário, créditos ou qualquer dado privado. CORS está liberado (`*`) apenas neste endpoint.
+A resposta **nunca** inclui usuário, créditos ou qualquer dado privado. CORS está liberado (`*`) apenas nestes endpoints.
 
 Exemplo cURL:
 
 ```bash
-curl -X POST https://SEU-DOMINIO/api/licenses/validate \
+curl -X POST https://SEU-DOMINIO/api/licenses/activate \
   -H "Content-Type: application/json" \
-  -d '{"key":"ABCD-EFGH-JKMN-PQRS"}'
+  -d '{"key":"ABCD-EFGH-JKMN-PQRS","device_id":"ID-DO-APARELHO"}'
 ```
 
-Exemplo Node.js:
-
-```js
-const r = await fetch('https://SEU-DOMINIO/api/licenses/validate', {
-  method: 'POST',
-  headers: { 'Content-Type': 'application/json' },
-  body: JSON.stringify({ key })
-});
-const { valid, reason, expires_at } = await r.json();
-```
-
-> Recomendação: no seu software, trate qualquer resposta diferente de `valid: true` (incluindo 429/503) como "não validado" e tente novamente com intervalo crescente.
+> Recomendação: trate qualquer resposta diferente de `valid: true` (incluindo 429/503) como "não validado". Keys geradas antes desta versão são tratadas como já ativadas na data de geração.
 
 ---
 

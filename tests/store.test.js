@@ -143,3 +143,14 @@ test('compra máxima: 285 créditos cabe no limite de R$ 1.000 por Pix', () => {
   assert.ok(config.credits.max * config.credits.priceCents <= 100000);
   assert.ok((config.credits.max + 1) * config.credits.priceCents > 100000);
 });
+
+test('device_id: só aceita o formato esperado e guarda apenas o hash', () => {
+  const { hashDevice } = require('../src/lib/license');
+  assert.equal(hashDevice('curto'), null);
+  assert.equal(hashDevice('com espaço no meio!!'), null);
+  assert.equal(hashDevice(123), null);
+  const h = hashDevice('android-1234abcd');
+  assert.match(h, /^[0-9a-f]{64}$/);
+  assert.equal(h, hashDevice(' android-1234abcd '));
+  assert.notEqual(h, hashDevice('android-1234abce'));
+});

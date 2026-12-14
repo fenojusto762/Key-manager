@@ -12,6 +12,17 @@ function normalizeKey(input) {
   return raw.match(/.{4}/g).join('-');
 }
 
+/**
+ * Identificador do aparelho enviado pelo jogo (ex.: ANDROID_ID ou um UUID salvo no app).
+ * Retorna o SHA-256 em hexadecimal (só o hash é guardado) ou null se for inválido.
+ */
+function hashDevice(input) {
+  if (typeof input !== 'string') return null;
+  const id = input.trim();
+  if (!/^[A-Za-z0-9._:-]{8,128}$/.test(id)) return null;
+  return require('crypto').createHash('sha256').update(`km-device:${id}`).digest('hex');
+}
+
 /** usuário -> e-mail técnico do Supabase Auth (nenhum e-mail é enviado). */
 function toEmail(username) {
   return `${username}@${config.authEmailDomain}`;
@@ -27,4 +38,4 @@ function sanitizeSearch(value) {
     .slice(0, 40);
 }
 
-module.exports = { normalizeKey, toEmail, sanitizeSearch };
+module.exports = { normalizeKey, hashDevice, toEmail, sanitizeSearch };

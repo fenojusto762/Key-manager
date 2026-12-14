@@ -12,7 +12,7 @@ Frontend em HTML/CSS/JS (módulos ES, sem build), backend Node.js + Express, ban
 - Gestão de usuários: criar, excluir, pesquisar, suspender/reativar, ajustar créditos, redefinir senha, histórico.
 - Créditos: 1 dia = 1, 7 dias = 4, 30 dias = 10 (tabela `license_plans`). Geração **atômica**: licenças + débito na mesma transação, com trava de linha e chave de idempotência.
 - Licenças: código aleatório de 80 bits (`XXXX-XXXX-XXXX-XXXX`), ATIVA/EXPIRADA/REVOGADA, copiar individual/todas, histórico.
-- API pública `POST /api/licenses/validate` com limite de requisições.
+- API pública para o jogo: `POST /api/licenses/activate` (key de uso único presa ao aparelho; a validade começa no 1º uso) e `POST /api/licenses/validate` (consulta), com limite de requisições.
 - **Histórico de acessos** (admin): cada login e tentativa falha registra usuário, data/hora, IP, dispositivo, navegador e localização aproximada, com destaque para acessos suspeitos.
 - **COMPRAR CRÉDITOS**: o usuário escolhe a quantidade (mínimo 5 créditos = R$ 17,50, máximo 285 = R$ 997,50 por limite de R$ 1.000 por Pix; R$ 3,50 por crédito, calculado no servidor e imposto por CHECK no banco), paga com **Pix via Mistic Pay** (QR Code + copia e cola) e recebe os créditos automaticamente após a confirmação, conferida na API do provedor (função `confirm_payment` idempotente + índice único). O cliente não informa CPF: a Mistic Pay exige nome e CPF em cada Pix, então o Master cadastra o titular em CONFIGURAÇÕES DE PAGAMENTO (criptografado) e ele é usado em todas as cobranças.
 - **PAINEL CRÉDITOS (Master)**: faturamento, vendas, créditos vendidos, aprovados/pendentes, gráficos, filtros por período e status, compradores com histórico, ID da transação na Mistic Pay e extrato de créditos.

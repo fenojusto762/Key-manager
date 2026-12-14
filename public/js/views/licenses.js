@@ -49,7 +49,7 @@ export async function licensesView(root, ctx) {
         ${isAdmin ? `<td data-label="Usuário">@${esc(l.owner_username)}</td>` : ''}
         <td data-label="Validade">${fmtInt(l.duration_days)} dia(s)</td>
         <td data-label="Criada em" class="nowrap">${esc(fmtDate(l.created_at))}</td>
-        <td data-label="Expira em" class="nowrap">${esc(fmtDate(l.expires_at))}${l.status === 'ACTIVE' ? `<div class="muted" style="font-size:12px">${esc(timeLeft(l.expires_at))}</div>` : ''}</td>
+        <td data-label="Expira em" class="nowrap">${l.activated_at ? `${esc(fmtDate(l.expires_at))}${l.status === 'ACTIVE' ? `<div class="muted" style="font-size:12px">${esc(timeLeft(l.expires_at))}</div>` : ''}` : (l.status === 'REVOKED' ? '—' : '<span class="muted">Aguardando ativação<div style="font-size:12px">a contagem começa no 1º uso</div></span>')}</td>
         <td data-label="Status">${licenseBadge(l.status)}</td>
         <td><div class="actions">
           <button class="icon-btn" data-act="copy" title="Copiar código" aria-label="Copiar código">${icon('copy')}</button>

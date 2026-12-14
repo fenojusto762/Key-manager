@@ -118,7 +118,7 @@ async function userDashboard(root, ctx) {
         recent.items.length
           ? `<div class="table-wrap"><table class="table stack"><thead><tr><th>Código</th><th>Validade</th><th>Criada em</th><th>Expira em</th><th>Status</th></tr></thead><tbody>${recent.items.map((l) => `
             <tr><td class="cell-main" data-label="Código"><span class="code">${esc(l.code)}</span></td><td data-label="Validade">${fmtInt(l.duration_days)} dia(s)</td>
-            <td data-label="Criada em" class="nowrap">${esc(fmtDate(l.created_at))}</td><td data-label="Expira em" class="nowrap">${esc(fmtDate(l.expires_at))}</td>
+            <td data-label="Criada em" class="nowrap">${esc(fmtDate(l.created_at))}</td><td data-label="Expira em" class="nowrap">${l.activated_at ? esc(fmtDate(l.expires_at)) : '<span class="muted">Aguardando ativação</span>'}</td>
             <td data-label="Status">${licenseBadge(l.status)}</td></tr>`).join('')}</tbody></table></div>`
           : `<div class="empty">${icon('key')}<strong>Você ainda não gerou licenças</strong><a class="btn btn--sm btn--primary" href="#/generate">Gerar a primeira</a></div>`
       }</div>

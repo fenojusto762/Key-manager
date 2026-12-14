@@ -4,7 +4,7 @@ const { parse, schemas } = require('./validation');
 const { sanitizeSearch } = require('./license');
 
 const LICENSE_COLS =
-  'id, code, user_id, owner_username, batch_id, duration_days, credit_cost, created_at, expires_at, revoked_at, validation_count, last_validated_at, status';
+  'id, code, user_id, owner_username, batch_id, duration_days, credit_cost, created_at, expires_at, revoked_at, validation_count, last_validated_at, status, activated_at';
 
 /**
  * Lista licenças com paginação, filtro por status e busca.
