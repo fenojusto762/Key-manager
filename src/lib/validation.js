@@ -65,14 +65,12 @@ const schemas = {
   }),
 
   checkout: z.object({
-    // Quantidade escolhida pelo usuário; o PREÇO nunca é aceito do navegador (backend: credits × R$ 3,50).
+    // Quantidade escolhida pelo usuário; o PREÇO nunca é aceito do navegador (backend: credits × R$ 3,50). O titular do Pix (nome/CPF) vem das configurações do Master.
     credits: z.coerce
       .number({ invalid_type_error: 'Quantidade inválida.', required_error: 'Informe a quantidade de créditos.' })
       .int('A quantidade deve ser um número inteiro.')
       .min(5, 'A compra mínima é de 5 créditos (R$ 17,50).')
       .max(285, 'A compra máxima é de 285 créditos (R$ 997,50) por vez.'),
-    payer_name: text('o nome do pagador').trim().min(3, 'Informe o nome completo do pagador.').max(80),
-    payer_document: text('o CPF').trim().min(11, 'CPF inválido.').max(20, 'CPF inválido.'),
   }),
 
   salesList: z.object({
@@ -93,6 +91,8 @@ const schemas = {
   paymentSettings: z.object({
     client_id: z.string().trim().max(200).optional(),
     client_secret: z.string().trim().max(400).optional(),
+    payer_name: z.string().trim().max(80).optional(),
+    payer_document: z.string().trim().max(20).optional(),
   }),
 
   resetPassword: z.object({ password }),

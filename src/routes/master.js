@@ -7,6 +7,7 @@ const { sanitizeSearch } = require('../lib/license');
 const { logActivity } = require('../lib/activity');
 const { reconcilePayment, getPaymentRaw, PAYMENT_COLS } = require('../lib/payments');
 const settings = require('../lib/paymentSettings');
+const { normalizeCpf } = require('../lib/cpf');
 const { testConnection } = require('../lib/mistic');
 
 const router = express.Router(); // PAINEL CRÉDITOS — montado atrás de authenticate + requireMaster
@@ -19,7 +20,7 @@ router.get(
     const { data, error } = await getAdmin().rpc('credits_summary', { p_from: from ?? null, p_to: to ?? null, p_tz: config.timezone });
     if (error) throwDb(error);
     const cfg = await settings.getPaymentConfig();
-    res.json({ summary: data, payments_enabled: cfg.configured });
+    res.json({ summary: data, payments_enabled: cfg.configured && cfg.payerReady, payer_missing: cfg.configured && !cfg.payerReady });
   })
 );
 
@@ -105,16 +106,20 @@ router.put(
     const body = parse(schemas.paymentSettings, req.body);
     const clientId = body.client_id || '';
     const clientSecret = body.client_secret || '';
+    const payerName = body.payer_name || '';
+    const payerDocument = body.payer_document ? normalizeCpf(body.payer_document) : '';
+    if (body.payer_document && !payerDocument) throw new AppError(400, 'VALIDATION_ERROR', 'CPF do titular inválido. Confira os números.');
+    if (payerName && payerName.length < 3) throw new AppError(400, 'VALIDATION_ERROR', 'Informe o nome completo do titular.');
     if (clientId && clientId.length < 6) throw new AppError(400, 'VALIDATION_ERROR', 'Client ID muito curto.');
     if (clientSecret && clientSecret.length < 6) throw new AppError(400, 'VALIDATION_ERROR', 'Client Secret muito curto.');
     if (!config.encryptionKey || config.encryptionKey.length < 32) {
       throw new AppError(503, 'ENCRYPTION_NOT_CONFIGURED', 'O servidor não tem APP_ENCRYPTION_KEY (mín. 32 caracteres). Cadastre na Vercel e faça redeploy.');
     }
-    const r = await settings.saveCredentials({ clientId, clientSecret }, req.user.id);
+    const r = await settings.saveCredentials({ clientId, clientSecret, payerName, payerDocument }, req.user.id);
     if (r.missing) throw new AppError(400, 'VALIDATION_ERROR', 'Informe o Client ID e o Client Secret.');
     await logActivity({
       actor: req.user, action: 'PAYMENT_SETTINGS_UPDATED',
-      details: { client_id_changed: Boolean(clientId), client_secret_changed: Boolean(clientSecret) }, ip: req.ip,
+      details: { client_id_changed: Boolean(clientId), client_secret_changed: Boolean(clientSecret), payer_changed: Boolean(payerName || payerDocument) }, ip: req.ip,
     });
     res.json({ settings: await settings.getPublicSettings() });
   })

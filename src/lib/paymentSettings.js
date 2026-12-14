@@ -3,8 +3,9 @@ const config = require('../config');
 const { getAdmin } = require('./supabase');
 const { encrypt, decrypt, mask } = require('./secrets');
 const { throwDb } = require('./errors');
+const { maskCpf } = require('./cpf');
 
-const COLS = 'client_id_enc, client_secret_enc, webhook_secret_enc, updated_at, last_test_at, last_test_ok, last_test_message';
+const COLS = 'client_id_enc, client_secret_enc, webhook_secret_enc, payer_name_enc, payer_document_enc, updated_at, last_test_at, last_test_ok, last_test_message';
 
 async function loadRow() {
   const { data, error } = await getAdmin().from('payment_settings').select(COLS).eq('id', 1).maybeSingle();
@@ -30,14 +31,20 @@ async function getPaymentConfig() {
       console.error('[settings] falha ao descriptografar (APP_ENCRYPTION_KEY mudou?)');
     }
   }
+  let payerName = '', payerDocument = '';
+  try {
+    payerName = row?.payer_name_enc ? decrypt(row.payer_name_enc) : '';
+    payerDocument = row?.payer_document_enc ? decrypt(row.payer_document_enc) : '';
+  } catch { console.error('[settings] falha ao descriptografar o titular'); }
   if (source === 'none' && config.mistic.clientId && config.mistic.clientSecret) {
     ({ clientId, clientSecret, webhookSecret } = config.mistic);
     source = 'env';
   }
   return {
-    clientId, clientSecret, webhookSecret, source,
+    clientId, clientSecret, webhookSecret, source, payerName, payerDocument,
     baseUrl: config.mistic.baseUrl, timeoutMs: config.mistic.timeoutMs,
     configured: Boolean(clientId && clientSecret && webhookSecret && config.appUrl),
+    payerReady: Boolean(payerName && payerDocument),
     row,
   };
 }
@@ -53,6 +60,10 @@ async function getPublicSettings() {
     webhook_secret_set: Boolean(cfg.webhookSecret),
     webhook_url: config.appUrl ? `${config.appUrl}/api/webhooks/mistic` : null,
     app_url_set: Boolean(config.appUrl),
+    payer_name: cfg.payerName || '',
+    payer_document_masked: cfg.payerDocument ? maskCpf(cfg.payerDocument) : '',
+    payer_ready: cfg.payerReady,
+    ready: cfg.configured && cfg.payerReady,
     encryption_ready: Boolean(config.encryptionKey && config.encryptionKey.length >= 32),
     environment: 'Produção (a Mistic Pay não possui ambiente de testes)',
     connection: {
@@ -64,9 +75,10 @@ async function getPublicSettings() {
   };
 }
 
+const payerCols = (name, doc) => ({ payer_name_enc: name ? encrypt(name) : null, payer_document_enc: doc ? encrypt(doc) : null });
 const newWebhookSecret = () => crypto.randomBytes(32).toString('base64url');
 
-async function saveCredentials({ clientId, clientSecret }, userId) {
+async function saveCredentials({ clientId, clientSecret, payerName, payerDocument }, userId) {
   const cur = await getPaymentConfig();
   const id = clientId || cur.clientId;
   const secret = clientSecret || cur.clientSecret;
@@ -76,9 +88,11 @@ async function saveCredentials({ clientId, clientSecret }, userId) {
     client_id_enc: encrypt(id),
     client_secret_enc: encrypt(secret),
     webhook_secret_enc: encrypt(cur.webhookSecret || newWebhookSecret()),
+    ...payerCols(payerName || cur.payerName, payerDocument || cur.payerDocument),
     updated_by: userId,
     updated_at: new Date().toISOString(),
-    last_test_at: null, last_test_ok: null, last_test_message: null, // credenciais mudaram: precisa testar de novo
+    // só zera o teste se as credenciais mudaram
+    ...(clientId || clientSecret ? { last_test_at: null, last_test_ok: null, last_test_message: null } : {}),
   };
   const { error } = await getAdmin().from('payment_settings').upsert(row);
   if (error) throwDb(error);
@@ -90,7 +104,7 @@ async function rotateWebhookSecret(userId) {
   if (!cur.clientId || !cur.clientSecret) return { missing: true };
   const { error } = await getAdmin().from('payment_settings').upsert({
     id: 1, client_id_enc: encrypt(cur.clientId), client_secret_enc: encrypt(cur.clientSecret),
-    webhook_secret_enc: encrypt(newWebhookSecret()), updated_by: userId, updated_at: new Date().toISOString(),
+    webhook_secret_enc: encrypt(newWebhookSecret()), ...payerCols(cur.payerName, cur.payerDocument), updated_by: userId, updated_at: new Date().toISOString(),
     last_test_at: cur.row?.last_test_at ?? null, last_test_ok: cur.row?.last_test_ok ?? null, last_test_message: cur.row?.last_test_message ?? null,
   });
   if (error) throwDb(error);

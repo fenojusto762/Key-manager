@@ -1,10 +1,6 @@
 import { get, post } from '../api.js';
 import { esc, icon, fmtInt, fmtBRL, fmtDateTime, relTime, toast, openModal, copyText, payBadge, pagerHtml } from '../ui.js';
 
-const cpfMask = (v) => {
-  const d = v.replace(/\D/g, '').slice(0, 11);
-  return d.replace(/(\d{3})(\d)/, '$1.$2').replace(/(\d{3})(\d)/, '$1.$2').replace(/(\d{3})(\d{1,2})$/, '$1-$2');
-};
 const QUICK = [5, 10, 25, 50, 100, 250];
 
 export async function buyView(root, ctx) {
@@ -88,42 +84,20 @@ export async function buyView(root, ctx) {
   }
 
   /* ---- pagamento ---- */
-  function payerModal() {
+  let paying = false;
+  async function payerModal() {
     const n = validQty();
     if (!n) { toast(`A compra mínima é de ${fmtInt(cfg.min)} créditos (${minTotal}).`, 'bad'); return; }
-    openModal({
-      title: 'Dados do pagador',
-      html: `<div class="alert" style="margin-bottom:14px"><b>${fmtInt(n)} crédito${n > 1 ? 's' : ''}</b> por <b>${fmtBRL(n * price)}</b> via Pix.</div>
-        <form id="b-form" novalidate autocomplete="off">
-          <label class="field"><span>Nome completo do pagador</span><input class="input" id="b-name" maxlength="80" autocomplete="name" value="${esc(ctx.user.display_name || '')}"></label>
-          <label class="field"><span>CPF do pagador</span><input class="input" id="b-cpf" inputmode="numeric" maxlength="14" placeholder="000.000.000-00"><small>Exigido pelo Pix. Guardamos apenas os 2 últimos dígitos.</small></label>
-        </form>`,
-      actions: [
-        { label: 'Cancelar' },
-        {
-          label: 'Continuar', kind: 'primary',
-          onClick: async (c) => {
-            c.setError('');
-            try {
-              // somente a QUANTIDADE vai ao servidor; o valor é calculado lá
-              const { payment } = await post('/store/checkout', {
-                credits: n,
-                payer_name: c.body.querySelector('#b-name').value.trim(),
-                payer_document: c.body.querySelector('#b-cpf').value,
-              });
-              c.close();
-              payModal(payment);
-              loadHistory();
-            } catch (e) { c.setError(e.message); }
-          },
-        },
-      ],
-      onMount: (c) => {
-        const cpf = c.body.querySelector('#b-cpf');
-        cpf.addEventListener('input', () => { cpf.value = cpfMask(cpf.value); });
-        c.body.querySelector('#b-form').addEventListener('submit', (e) => e.preventDefault());
-      },
-    });
+    if (paying) return;
+    paying = true;
+    const btn = root.querySelector('#b-pay');
+    btn.disabled = true;
+    try {
+      // somente a QUANTIDADE vai ao servidor; o valor é calculado lá
+      const { payment } = await post('/store/checkout', { credits: n });
+      payModal(payment);
+      loadHistory();
+    } catch (e) { toast(e.message, 'bad'); } finally { paying = false; refresh(); }
   }
 
   function payModal(pay) {

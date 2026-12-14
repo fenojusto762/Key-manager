@@ -62,9 +62,9 @@ export async function creditsPanelView(root) {
 
   const tabs = {
     async sum() {
-      const { summary: s, payments_enabled } = await get('/master/credits/summary', { from: period.from, to: period.to });
+      const { summary: s, payments_enabled, payer_missing } = await get('/master/credits/summary', { from: period.from, to: period.to });
       body.innerHTML = `
-        ${payments_enabled ? '' : `<div class="alert alert--warn" style="margin-bottom:16px">Mistic Pay ainda não configurada. Abra “CONFIGURAÇÕES DE PAGAMENTO” e informe as credenciais.</div>`}
+        ${payments_enabled ? '' : `<div class="alert alert--warn" style="margin-bottom:16px">${payer_missing ? 'Falta informar o nome e o CPF do titular do Pix. Abra “CONFIGURAÇÕES DE PAGAMENTO” para liberar as compras.' : 'Mistic Pay ainda não configurada. Abra “CONFIGURAÇÕES DE PAGAMENTO” e informe as credenciais.'}</div>`}
         ${s.flagged_count ? `<div class="alert alert--warn" style="margin-bottom:16px">${fmtInt(s.flagged_count)} pagamento(s) pedem revisão (aba Transações → filtro “Em revisão”).</div>` : ''}
         <div class="grid grid--stats">
           ${stat('Faturamento (período)', fmtBRL(s.revenue_cents), `Total geral: ${fmtBRL(s.total_revenue_cents)}`, 'coins', 'stat--accent', true)}
@@ -191,6 +191,8 @@ export async function creditsPanelView(root) {
           ${s.connection.message ? `<div class="alert ${s.connection.active ? 'alert--ok' : 'alert--bad'}" style="margin-bottom:14px">${esc(s.connection.message)}</div>` : ''}
           <form id="c-form" novalidate autocomplete="off">
             <label class="field"><span>Client ID</span><input class="input" id="c-id" autocomplete="off" spellcheck="false" placeholder="${esc(s.client_id_masked || 'pk_… ou ci')}"><small>${s.client_id_masked ? `Salvo: ${esc(s.client_id_masked)}. Deixe em branco para manter.` : 'Chave pública (pk_…) ou ci da conta legada.'}</small></label>
+            <label class="field"><span>Nome do titular do Pix</span><input class="input" id="c-pname" maxlength="80" autocomplete="off" placeholder="${esc(s.payer_name || 'Nome completo')}" value="${esc(s.payer_name || '')}"><small>A Mistic Pay exige nome e CPF em cada cobrança. Esses dados saem em todos os Pix, então o cliente não digita nada.</small></label>
+            <label class="field"><span>CPF do titular</span><input class="input" id="c-pdoc" inputmode="numeric" maxlength="14" autocomplete="off" placeholder="${esc(s.payer_document_masked || '000.000.000-00')}"><small>${s.payer_document_masked ? `Salvo: ${esc(s.payer_document_masked)}. Deixe em branco para manter.` : 'Obrigatório para liberar as compras. Fica criptografado e nunca é exibido.'}</small></label>
             <label class="field"><span>Client Secret</span><input class="input" id="c-secret" type="password" autocomplete="new-password" placeholder="${s.has_client_secret ? '••••••••••••' : 'sk_… ou cs'}"><small>${s.has_client_secret ? 'Salvo e protegido. Deixe em branco para manter.' : 'Chave secreta (sk_…) ou cs. Nunca é exibida depois de salva.'}</small></label>
             <label class="field"><span>URL do webhook</span><input class="input" value="${esc(s.webhook_url || '')}" readonly><small>Enviada automaticamente em cada cobrança, com um segredo próprio ${s.webhook_secret_set ? '(já gerado)' : '(será gerado ao salvar)'}. Não é preciso cadastrar nada no painel da Mistic Pay.</small></label>
             <label class="field"><span>Ambiente</span><input class="input" value="${esc(s.environment)}" readonly><small>A API da Mistic Pay não oferece token adicional nem ambiente de testes: teste com um valor baixo.</small></label>
@@ -208,7 +210,7 @@ export async function creditsPanelView(root) {
         e.preventDefault();
         const btn = body.querySelector('#c-save'); busy(btn, true);
         try {
-          await put('/master/payment-settings', { client_id: body.querySelector('#c-id').value.trim(), client_secret: body.querySelector('#c-secret').value.trim() });
+          await put('/master/payment-settings', { client_id: body.querySelector('#c-id').value.trim(), client_secret: body.querySelector('#c-secret').value.trim(), payer_name: body.querySelector('#c-pname').value.trim(), payer_document: body.querySelector('#c-pdoc').value.trim() });
           toast('Configurações salvas. Clique em TESTAR CONEXÃO.', 'ok');
           await tabs.cfg();
         } catch (ex) { toast(ex.message, 'bad'); busy(btn, false); }

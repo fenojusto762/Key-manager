@@ -190,7 +190,7 @@ Regras: não é possível suspender/excluir a si mesmo nem o último administrad
 | Método | Rota | Descrição |
 |---|---|---|
 | GET | `/api/store/config` | `price_cents` (350), `min` (5), `max` (285), saldo e `payments_enabled` |
-| POST | `/api/store/checkout` | `{ credits, payer_name, payer_document }` → cobrança Pix (`qr_code_base64`, `copy_paste`). O valor é calculado no servidor |
+| POST | `/api/store/checkout` | `{ credits }` → cobrança Pix (nome/CPF do titular vêm das CONFIGURAÇÕES DE PAGAMENTO) (`qr_code_base64`, `copy_paste`). O valor é calculado no servidor |
 | GET | `/api/store/payments` | Histórico de compras do próprio usuário |
 | GET | `/api/store/payments/:id` | Estado do pagamento (confere no provedor se pendente) |
 | POST | `/api/webhooks/mistic?token=…` | Webhook da Mistic Pay (servidor→servidor; sempre reconferido na API do provedor) |

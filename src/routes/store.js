@@ -4,7 +4,6 @@ const config = require('../config');
 const { AppError, asyncHandler, throwDb } = require('../lib/errors');
 const { getAdmin } = require('../lib/supabase');
 const { parse, schemas } = require('../lib/validation');
-const { normalizeCpf, maskCpf } = require('../lib/cpf');
 const { createPixCharge } = require('../lib/mistic');
 const { getPaymentConfig } = require('../lib/paymentSettings');
 const { reconcilePayment, getPaymentRaw, PUBLIC_COLS } = require('../lib/payments');
@@ -24,12 +23,12 @@ router.get(
       min: config.credits.min,
       max: config.credits.max,
       balance: req.user.credits,
-      payments_enabled: cfg.configured,
+      payments_enabled: cfg.configured && cfg.payerReady,
     });
   })
 );
 
-// POST /api/store/checkout { credits, payer_name, payer_document } — gera a cobrança Pix
+// POST /api/store/checkout { credits } — gera a cobrança Pix
 router.post(
   '/checkout',
   checkoutLimiter,
@@ -37,8 +36,7 @@ router.post(
     const body = parse(schemas.checkout, req.body); // preço enviado pelo navegador é ignorado
     const cfg = await getPaymentConfig();
     if (!cfg.configured) throw new AppError(503, 'PAYMENTS_NOT_CONFIGURED', 'Pagamentos temporariamente indisponíveis.');
-    const cpf = normalizeCpf(body.payer_document);
-    if (!cpf) throw new AppError(400, 'VALIDATION_ERROR', 'CPF inválido. Confira os números.');
+    if (!cfg.payerReady) throw new AppError(503, 'PAYMENTS_NOT_CONFIGURED', 'Pagamentos temporariamente indisponíveis.');
 
     const admin = getAdmin();
     const since = new Date(Date.now() - 60 * 60 * 1000).toISOString();
@@ -57,7 +55,7 @@ router.post(
     const { error: insErr } = await admin.from('payments').insert({
       id, user_id: req.user.id, username: req.user.username,
       package_name: 'Créditos', credits, amount_cents: amountCents,
-      payer_name: body.payer_name, payer_document_masked: maskCpf(cpf),
+      payer_name: req.user.username,
     });
     if (insErr) throwDb(insErr);
 
@@ -65,8 +63,8 @@ router.post(
     try {
       charge = await createPixCharge({
         amount: amountCents / 100,
-        payerName: body.payer_name,
-        payerDocument: cpf,
+        payerName: cfg.payerName,   // titular configurado pelo Master (a Mistic Pay exige nome e CPF)
+        payerDocument: cfg.payerDocument,
         description: `${credits} creditos`,
         transactionId: id,
       });
