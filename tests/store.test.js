@@ -137,3 +137,9 @@ test('compra mínima: config exige 5 créditos (R$ 17,50) a R$ 3,50 cada', () =>
   assert.equal(config.credits.min * config.credits.priceCents, 1750);
   assert.match(require('fs').readFileSync(require.resolve('../src/lib/validation'), 'utf8'), /\.min\(5, 'A compra mínima/);
 });
+
+test('compra máxima: 285 créditos cabe no limite de R$ 1.000 por Pix', () => {
+  assert.equal(config.credits.max, 285);
+  assert.ok(config.credits.max * config.credits.priceCents <= 100000);
+  assert.ok((config.credits.max + 1) * config.credits.priceCents > 100000);
+});
