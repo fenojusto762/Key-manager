@@ -24,6 +24,10 @@ router.get(
       max: config.credits.max,
       balance: req.user.credits,
       payments_enabled: cfg.configured && cfg.payerReady,
+      // só o Master vê o motivo da indisponibilidade (usuários e admins não)
+      setup_hint: req.user.role === 'MASTER' && !(cfg.configured && cfg.payerReady)
+        ? (!cfg.configured ? 'Informe o Client ID e o Client Secret da Mistic Pay.' : 'Cadastre o nome e o CPF do titular do Pix.')
+        : null,
     });
   })
 );

@@ -57,13 +57,12 @@ router.get(
   '/stats',
   asyncHandler(async (req, res) => {
     const admin = getAdmin();
-    const [stats, users, activity] = await Promise.all([
+    const [stats, users] = await Promise.all([
       admin.rpc('admin_dashboard_stats', { p_days: 14, p_tz: config.timezone }),
       admin.from('profiles').select(USER_COLS).order('created_at', { ascending: false }).limit(6),
-      admin.from('activity_logs').select(ACTIVITY_COLS).order('created_at', { ascending: false }).limit(10),
     ]);
-    for (const r of [stats, users, activity]) if (r.error) throwDb(r.error);
-    res.json({ stats: stats.data, latest_users: users.data, recent_activity: activity.data });
+    for (const r of [stats, users]) if (r.error) throwDb(r.error);
+    res.json({ stats: stats.data, latest_users: users.data });
   })
 );
 

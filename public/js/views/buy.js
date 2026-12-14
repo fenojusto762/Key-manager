@@ -14,7 +14,7 @@ export async function buyView(root, ctx) {
 
   root.innerHTML = `
     <div class="page-head"><div><h1>COMPRAR CRÉDITOS</h1><p>Escolha a quantidade, pague com Pix e receba os créditos automaticamente.</p></div></div>
-    ${cfg.payments_enabled ? '' : `<div class="alert alert--warn" style="margin-bottom:16px">Os pagamentos estão temporariamente indisponíveis. Tente novamente mais tarde ou fale com o suporte.</div>`}
+    ${cfg.payments_enabled ? '' : `<div class="alert alert--warn" style="margin-bottom:16px">Os pagamentos estão temporariamente indisponíveis. Tente novamente mais tarde ou fale com o suporte.${cfg.setup_hint ? `<br><b>Para o Master:</b> ${esc(cfg.setup_hint)} <a href="#/painel-creditos">Abrir CONFIGURAÇÕES DE PAGAMENTO</a>` : ''}</div>`}
     <div class="buy">
       <div class="card buy__main">
         <div class="buy__balance"><span class="buy__lbl">Seu saldo atual</span><span class="buy__bal"><span class="num" id="b-balance">${fmtInt(cfg.balance)}</span> créditos</span></div>

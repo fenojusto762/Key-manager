@@ -21,7 +21,7 @@ const statusSegments = (s) => [
 
 /* ------------------------------- ADMIN ----------------------------------- */
 async function adminDashboard(root) {
-  const { stats: s, latest_users, recent_activity } = await get('/admin/stats');
+  const { stats: s, latest_users } = await get('/admin/stats');
   const labels = s.daily.map((d) => d.date);
 
   root.innerHTML = `
@@ -52,7 +52,7 @@ async function adminDashboard(root) {
         <div class="card__body"><div id="ch-duration"></div></div></div>
     </div>
 
-    <div class="grid grid--2">
+    <div class="grid">
       <div class="card card--flush"><div class="card__head" style="padding-bottom:6px"><div class="card__title">Últimos usuários cadastrados</div><a href="#/users">Ver todos</a></div>
         <div class="card__body">${
           latest_users.length
@@ -61,15 +61,6 @@ async function adminDashboard(root) {
                 <div><div class="user-cell__name">${esc(u.display_name || u.username)}</div><div class="user-cell__sub">@${esc(u.username)} · ${esc(relTime(u.created_at))}</div></div></div>
                 <div>${roleBadge(u.role)} ${userStatusBadge(u.status)}</div></li>`).join('')}</ul>`
             : '<div class="empty"><strong>Nenhum usuário ainda</strong></div>'
-        }</div></div>
-      <div class="card card--flush"><div class="card__head" style="padding-bottom:6px"><div class="card__title">Atividades recentes</div><a href="#/activity">Ver tudo</a></div>
-        <div class="card__body">${
-          recent_activity.length
-            ? `<ul class="timeline">${recent_activity.map((a) => {
-                const d = describeActivity(a);
-                return `<li><span class="timeline__dot ${d.tone ? `timeline__dot--${d.tone}` : ''}"></span><div><div class="timeline__text">${d.html}</div><div class="timeline__time">${esc(fmtDate(a.created_at))}</div></div></li>`;
-              }).join('')}</ul>`
-            : '<div class="empty"><strong>Nenhuma atividade registrada</strong></div>'
         }</div></div>
     </div>`;
 
